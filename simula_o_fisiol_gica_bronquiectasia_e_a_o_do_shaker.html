@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fisiologia Respiratória: Bronquiectasia e Dispositivo Shaker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Estilização customizada para barra de progresso de vídeo e controles */
+        .video-progress {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            height: 6px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .video-progress::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        .video-progress::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+            50% { box-shadow: 0 0 28px rgba(56, 189, 248, 0.55); }
+        }
+        .glow-active {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+
+    <!-- Cabeçalho Médico / Educacional -->
+    <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400">
+                    <!-- Ícone Pulmão SVG -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m0 0c-1.5 0-3 1.2-3.8 3.2C7.4 17.2 6 19 4.5 19c-1.4 0-2.5-1.1-2.5-2.6 0-3.2 1.8-7.4 4.5-9.4C8.2 5.7 10 5 12 5m0 7c1.5 0 3 1.2 3.8 3.2.8 2 2.2 3.8 3.7 3.8 1.4 0 2.5-1.1 2.5-2.6 0-3.2-1.8-7.4-4.5-9.4C15.8 5.7 14 5 12 5" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Fisiologia da Higiene Brônquica</h1>
+                    <p class="text-xs text-slate-400">Simulação Animada: Pulmão com Bronquiectasia &amp; Oscilação Oral (Shaker)</p>
+                </div>
+            </div>
+
+            <!-- Controles de Áudio e Modo de Visualização -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btnAudio" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-2 transition active:scale-95">
+                    <span id="audioIcon">🔇</span>
+                    <span id="audioLabel">Som da Vibração: Off</span>
+                </button>
+                <div class="hidden sm:flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-slate-300">Frequência: <strong id="freqBadge" class="text-sky-400">0 Hz</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Coluna Esquerda / Principal: Player de Vídeo Fisiológico Interativo -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl glow-active">
+                
+                <!-- Barra Superior de Status do Vídeo -->
+                <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                        <span id="phaseDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span id="phaseTitle" class="text-xs sm:text-sm font-semibold text-white">Capítulo 1: Anatomia da Bronquiectasia</span>
+                    </div>
+                    <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/70 px-3 py-1.5 rounded-xl text-xs text-slate-300 font-mono">
+                        PEP: <span id="pepValue" class="text-sky-400 font-bold">0 cmH₂O</span>
+                    </div>
+                </div>
+
+                <!-- Canvas da Simulação Anatômica e Dispositivo Shaker -->
+                <div id="canvasContainer" class="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-gradient-to-b from-slate-900 to-slate-950 cursor-pointer">
+                    <canvas id="simCanvas"></canvas>
+
+                    <!-- Legenda Dinâmica Estilo Vídeo Educativo -->
+                    <div class="absolute bottom-3 left-3 right-3 z-20 pointer-events-none flex justify-center">
+                        <div class="bg-slate-950/90 backdrop-blur-md border border-slate-700/80 px-4 py-2.5 rounded-xl max-w-2xl text-center shadow-lg">
+                            <p id="subtitleText" class="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium">
+                                Na bronquiectasia, infecções repetidas danificam a parede brônquica, causando dilatação permanente e acúmulo de muco espesso.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de Controles do Vídeo -->
+                <div class="bg-slate-900 border-t border-slate-800 p-3 sm:p-4 flex flex-col gap-3">
+                    <!-- Linha do Tempo (Timeline) -->
+                    <div class="flex items-center gap-3">
+                        <span id="timeCurrent" class="text-xs font-mono text-slate-400 w-10">00:00</span>
+                        <input id="timelineSlider" type="range" min="0" max="1000" value="0" class="video-progress flex-1">
+                        <span id="timeTotal" class="text-xs font-mono text-slate-400 w-10">00:24</span>
+                    </div>
+
+                    <!-- Botões de Reprodução e Capítulos -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="btnPlayPause" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 shadow-lg shadow-sky-500/20">
+                                <span id="playIcon">⏸</span>
+                                <span id="playLabel">Pausar Vídeo</span>
+                            </button>
+                            <button id="btnRestart" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95" title="Reiniciar Vídeo">
+                                ↺
+                            </button>
+                        </div>
+
+                        <!-- Seleção Rápida de Cenas / Capítulos -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button data-phase="0" class="chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+                                1. Bronquiectasia
+                            </button>
+                            <button data-phase="1" class="chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition">
+                                2. Pressão Expiratória Positiva (PEP)
+                            </button>
+                            <button data-phase="2" class="chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition">
+                                3. Vibração Shaker
+                            </button>
+                            <button data-phase="3" class="chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition">
+                                4. Desprendimento do Muco
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legenda Visual das Estruturas Anatômicas -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full bg-rose-500/80 border border-rose-300 shrink-0"></span>
+                    <div class="text-xs">
+                        <p class="font-semibold text-slate-200">Brônquio Dilatado</p>
+                        <p class="text-slate-400 text-[11px]">Perda de elasticidade</p>
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <div class="text-xs">
+                        <p class="font-semibold text-slate-200">Muco Espesso</p>
+                        <p class="text-slate-400 text-[11px]">Secreção retida</p>
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full bg-lime-400 shrink-0"></span>
+                    <div class="text-xs">
+                        <p class="font-semibold text-slate-200">Foco Bacteriano</p>
+                        <p class="text-slate-400 text-[11px]">Ciclo inflamatório</p>
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full bg-sky-400 shrink-0"></span>
+                    <div class="text-xs">
+                        <p class="font-semibold text-slate-200">Ondas PEP + OAF</p>
+                        <p class="text-slate-400 text-[11px]">Ação do Shaker</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita: Explicação Fisiológica e Controle Interativo Manual -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+
+            <!-- Card de Controle Fisiológico Interativo -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <span class="text-sky-400">⚙️</span> Simulador Expiratório
+                    </h2>
+                    <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30">Automático (Vídeo)</span>
+                </div>
+                <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                    Assuma o controle manual da expiração no Shaker para observar como o fluxo eleva a esfera metálica e ajuda a mobilizar o muco.
+                </p>
+
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Expiração no Shaker</span>
+                            <span id="blowIntensityLabel" class="text-sky-400 font-bold"></span>
+                        </div>
+                        <input id="manualBlowSlider" type="range" min="0" max="100" value="0" class="video-progress w-full">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>Sem o Shaker</span>
+                            <span>Com o Shaker (13-15 Hz)</span>
+                        </div>
+                    </div>
+
+                    <button id="btnReturnAuto" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition hidden">
+                        Voltar para Reprodução Automática do Vídeo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card de Explicação Clínica Detalhada -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5">
+                <h2 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2.5">
+                    Mecanismo Fisiológico
+                </h2>
+
+                <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+                    <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-800/40">
+                        <h3 class="font-semibold text-rose-300 mb-1">1. O Pulmão com Bronquiectasia</h3>
+                        <p class="text-slate-300/90">
+                            Inflamações crônicas destroem o tecido elástico e muscular dos brônquios. O muco acumula-se nessas vias aéreas dilatadas, favorecendo bactérias e novas infecções.
+                        </p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-800/40">
+                        <h3 class="font-semibold text-sky-300 mb-1">2. Pressão Expiratória Positiva (PEP)</h3>
+                        <p class="text-slate-300/90">
+                            Ao expirar no Shaker, a força gerada pressuriza a via aérea. Isso impede o colapso das vias aéreas flácidas. A resistência gerada pela esfera é responsável por uma PEP de 10-20 cmH₂O.
+                        </p>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-800/40">
+                        <h3 class="font-semibold text-emerald-300 mb-1">3. Oscilação de Alta Frequência</h3>
+                        <p class="text-slate-300/90">
+                            A esfera oscila, gerando uma vibração retrógrada. A oscilação na via aérea é de 13-15 Hz.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Segundo bloco: Ciclo ativo da respiração -->
+    <section id="respiracao" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="mb-5">
+            <p class="text-sm font-semibold uppercase tracking-[0.22em] text-sky-300">Higiene brônquica</p>
+            <h2 class="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight text-white">CICLO ATIVO DA RESPIRAÇÃO</h2>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+                    <div id="respCanvasContainer" class="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-gradient-to-b from-slate-900 to-slate-950"><canvas id="respCanvas"></canvas><div id="respPhaseCaption" class="absolute bottom-4 left-4 right-4 sm:left-8 sm:right-8 rounded-xl border border-sky-400/40 bg-slate-950/90 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-sky-200 shadow-lg">FASE 1 • CONTROLE RESPIRATÓRIO</div></div>
+                    <div class="bg-slate-900 border-t border-slate-800 p-3 sm:p-4 flex flex-col gap-3">
+                        <div class="flex items-center gap-3"><span id="respTimeCurrent" class="text-xs font-mono text-slate-400 w-10">00:00</span><input id="respTimeline" type="range" min="0" max="1000" value="0" class="video-progress flex-1"><span class="text-xs font-mono text-slate-400 w-10">00:45</span></div>
+                        <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><button id="respPlayPause" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-sky-500/20">⏸ Pausar Vídeo</button><button id="respRestart" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95" title="Reiniciar Vídeo">↺</button></div><span class="text-xs text-slate-400">Respirações normais e profundas, sem pausa</span></div>
+                        <div class="flex flex-wrap items-center gap-1.5 border-t border-slate-800 pt-3">
+                            <button type="button" data-resp-phase="1" class="resp-phase-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">1. Respiração em volume corrente</button>
+                            <button type="button" data-resp-phase="2" class="resp-phase-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition">2. Respiração profunda</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-sky-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Ar inspirado</p><p class="text-slate-400 text-[11px]">Entrada gradual</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Secreção</p><p class="text-slate-400 text-[11px]">Muco nos brônquios</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-rose-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Brônquio dilatado</p><p class="text-slate-400 text-[11px]">Bronquiectasia</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-teal-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Pausa na inspiração profunda</p></div></div>
+                </div>
+            </div>
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><span class="text-sky-400">⚙️</span> Etapas respiratórias</h2><span class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30">2 fases</span></div><p class="text-xs text-slate-400 leading-relaxed">A sequência alterna três respirações em volume corrente e duas profundas.</p></div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5"><h2 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2.5">Mecanismo Fisiológico</h2><div class="space-y-3 text-xs leading-relaxed text-slate-300">
+                    <div class="p-3 rounded-xl bg-teal-950/30 border border-teal-800/40"><h3 class="font-semibold text-teal-300 mb-1">1. Respiração normal</h3><p>Respiração normal em volume corrente.</p></div>
+                    <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-800/40"><h3 class="font-semibold text-sky-300 mb-1">2. Respiração profunda</h3><p>A inspiração profunda aumenta o volume pulmonar. A ventilação favorece a entrada de ar atrás das secreções.</p></div>
+                </div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção complementar: Técnica de Expiração Forçada (Huffing) -->
+    <section id="tef" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="mb-5">
+            <p class="text-sm font-semibold uppercase tracking-[0.22em] text-teal-300">Higiene brônquica • expiração ativa</p>
+            <h2 class="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight text-white">TÉCNICA DE EXPIRAÇÃO FORÇADA</h2>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Vídeo TEF: mesmo formato do player principal -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <div class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+                    <div id="tefCanvasContainer" class="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-gradient-to-b from-slate-900 to-slate-950">
+                        <canvas id="tefCanvas"></canvas>
+                        <div id="tefPhaseCaption" class="absolute bottom-4 left-4 right-4 sm:left-8 sm:right-8 rounded-xl border border-sky-400/40 bg-slate-950/90 px-3 py-2.5 text-center text-xs sm:text-sm font-bold text-sky-200 shadow-lg">INSPIRAÇÃO PROFUNDA • AR ENTRA DEVAGAR</div>
+                    </div>
+                    <div class="bg-slate-900 border-t border-slate-800 p-3 sm:p-4 flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            <span id="tefTimeCurrent" class="text-xs font-mono text-slate-400 w-10">00:00</span>
+                            <input id="tefTimeline" type="range" min="0" max="1000" value="0" class="video-progress flex-1">
+                            <span id="tefTimeTotal" class="text-xs font-mono text-slate-400 w-10">00:07</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <button id="tefPlayPause" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-sky-500/20">⏸ Pausar Vídeo</button>
+                                <button id="tefRestart" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95" title="Reiniciar Vídeo">↺</button>
+                            </div>
+                            <span class="text-xs text-slate-400">Ciclo automático: inspiração profunda → expiração forçada</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-sky-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Ar inspirado</p><p class="text-slate-400 text-[11px]">Bolinhas azuis entram</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Secreção</p><p class="text-slate-400 text-[11px]">Muco nos brônquios</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-teal-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Glote aberta</p></div></div>
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full bg-rose-400 shrink-0"></span><div class="text-xs"><p class="font-semibold text-slate-200">Bronquiectasia</p><p class="text-slate-400 text-[11px]">Vias aéreas dilatadas</p></div></div>
+                </div>
+            </div>
+            <!-- Informações fisiológicas em formato espelhado ao primeiro bloco -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2"><span class="text-teal-400">⚙️</span> Etapas da TEF</h2><span class="text-[11px] px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30">Huffing</span></div>
+                    <p class="text-xs text-slate-400 leading-relaxed">A animação percorre a inspiração profunda e a expiração forçada, mostrando a direção do ar e do muco.</p>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5">
+                    <h2 class="text-sm font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2.5">Mecanismo Fisiológico</h2>
+                    <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+                        <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-800/40"><h3 class="font-semibold text-sky-300 mb-1">1. Inspiração profunda</h3><p>O ar entra lentamente pelas vias aéreas, representado pelas partículas azuis, enquanto a secreção permanece nos brônquios.</p></div>
+                        <div class="p-3 rounded-xl bg-teal-950/30 border border-teal-800/40"><h3 class="font-semibold text-teal-300 mb-1">2. Expiração forçada com glote aberta</h3><p>O huffing cria fluxo expiratório rápido sem fechamento da glote, ao contrário da tosse convencional.</p></div>
+                        <div class="p-3 rounded-xl bg-amber-950/30 border border-amber-800/40"><h3 class="font-semibold text-amber-300 mb-1">3. Mobilização e eliminação do muco</h3><p>O fluxo desloca a secreção dos brônquios dilatados, facilitando sua expectoração.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Simulação Fisiológica Interativa: Pulmão com Bronquiectasia e Dispositivo Shaker
+         * Renderização em Canvas 2D de alta resolução com física de partículas, ondas acústicas,
+         * anatomia brônquica detalhada (sáculos dilatados, muco viscoso e colônias bacterianas)
+         * e sintetizador de áudio opcional via Tone.js.
+         */
+
+        const canvas = document.getElementById('simCanvas');
+        let ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // Elementos de Interface
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playIcon');
+        const playLabel = document.getElementById('playLabel');
+        const btnRestart = document.getElementById('btnRestart');
+        const timelineSlider = document.getElementById('timelineSlider');
+        const timeCurrent = document.getElementById('timeCurrent');
+        const subtitleText = document.getElementById('subtitleText');
+        const phaseTitle = document.getElementById('phaseTitle');
+        const phaseDot = document.getElementById('phaseDot');
+        const pepValue = document.getElementById('pepValue');
+        const freqBadge = document.getElementById('freqBadge');
+        const chapterBtns = document.querySelectorAll('.chapter-btn');
+        const manualBlowSlider = document.getElementById('manualBlowSlider');
+        const blowIntensityLabel = document.getElementById('blowIntensityLabel');
+        const modeBadge = document.getElementById('modeBadge');
+        const btnReturnAuto = document.getElementById('btnReturnAuto');
+        const btnAudio = document.getElementById('btnAudio');
+        const audioIcon = document.getElementById('audioIcon');
+        const audioLabel = document.getElementById('audioLabel');
+
+        // Configuração do Vídeo Educativo (24 segundos em loop contínuo)
+        const TOTAL_DURATION = 24.0;
+        let currentTime = 0;
+        let isPlaying = true;
+        let lastFrameTime = performance.now();
+        let manualOverride = false;
+        let manualBlowLevel = 0;
+
+        // Estado do Áudio (Tone.js)
+        let audioEnabled = false;
+        let rattleSynth = null;
+        let lastBallBounceTime = 0;
+
+        // Definição dos 4 Capítulos Fisiológicos
+        const CHAPTERS = [
+            {
+                start: 0,
+                end: 6,
+                title: "Capítulo 1: Pulmão com Bronquiectasia",
+                color: "#f59e0b",
+                subtitle: "Na bronquiectasia, danos repetidos inflamam e dilatam permanentemente os brônquios. O muco espesso acumula-se e abriga bactérias."
+            },
+            {
+                start: 6,
+                end: 12,
+                title: "Capítulo 2: Pressão Expiratória Positiva (PEP)",
+                color: "#38bdf8",
+                subtitle: "Ao expirar no Shaker, a resistência da esfera gera pressão positiva (PEP), dilatando as vias aéreas."
+            },
+            {
+                start: 12,
+                end: 18,
+                title: "Capítulo 3: Oscilação de Alta Frequência",
+                color: "#818cf8",
+                subtitle: "A esfera vibra rapidamente (13–15 Hz). As ondas oscilatórias viajam até o tórax, vibram as paredes brônquicas e descolam o muco."
+            },
+            {
+                start: 18,
+                end: 24,
+                title: "Capítulo 4: Desprendimento do Muco",
+                color: "#34d399",
+                subtitle: "A vibração do Shaker ajuda a desprender e mobilizar o muco nas paredes brônquicas."
+            }
+        ];
+
+        // Sistema de Partículas (Muco, Bactérias, Fluxo de Ar e Ondas de Vibração)
+        let mucusGlobs = [];
+        let bacteriaParticles = [];
+        let airParticles = [];
+        let vibrationRings = [];
+
+        // Inicializar partículas anatômicas
+        function initParticles() {
+            mucusGlobs = [];
+            bacteriaParticles = [];
+            airParticles = [];
+            vibrationRings = [];
+
+            // Criar glóbulos de muco acumulados nas bolsas bronquiectásicas (lado esquerdo/direito da árvore)
+            const sacLocations = [
+                { branch: 'leftUpper', progress: 0.78, offset: -6 },
+                { branch: 'leftUpper', progress: 0.88, offset: 5 },
+                { branch: 'leftLower', progress: 0.72, offset: 7 },
+                { branch: 'leftLower', progress: 0.85, offset: -5 },
+                { branch: 'leftLower', progress: 0.92, offset: 3 },
+                { branch: 'rightLower', progress: 0.75, offset: -6 },
+                { branch: 'rightLower', progress: 0.86, offset: 5 },
+                { branch: 'rightUpper', progress: 0.82, offset: 4 }
+            ];
+
+            sacLocations.forEach((loc, idx) => {
+                for (let i = 0; i < 5; i++) {
+                    mucusGlobs.push({
+                        id: `${idx}-${i}`,
+                        branch: loc.branch,
+                        baseProgress: loc.progress + (Math.random() * 0.08 - 0.04),
+                        currentProgress: loc.progress + (Math.random() * 0.08 - 0.04),
+                        lateralOffset: loc.offset + (Math.random() * 6 - 3),
+                        radius: 4.5 + Math.random() * 4.5,
+                        detached: 0, // 0 = colado na parede, 1 = solto e subindo
+                        wobblePhase: Math.random() * Math.PI * 2
+                    });
+                }
+            });
+
+            // Criar bactérias presas no muco estagnado
+            for (let i = 0; i < 26; i++) {
+                const targetMucus = mucusGlobs[i % mucusGlobs.length];
+                bacteriaParticles.push({
+                    mucusRef: targetMucus,
+                    angle: Math.random() * Math.PI * 2,
+                    dist: Math.random() * 6,
+                    spin: (Math.random() - 0.5) * 4
+                });
+            }
+
+            // Partículas de fluxo de ar expiratório
+            for (let i = 0; i < 55; i++) {
+                airParticles.push({
+                    progress: Math.random(),
+                    branch: ['leftLower', 'leftUpper', 'rightLower', 'rightUpper'][i % 4],
+                    speed: 0.35 + Math.random() * 0.25,
+                    offset: (Math.random() - 0.5) * 10
+                });
+            }
+        }
+
+        // Configurar Áudio Sintetizado (Som mecânico suave da esfera do Shaker)
+        async function toggleAudio() {
+            try {
+                if (!audioEnabled) {
+                    await Tone.start();
+                    if (!rattleSynth) {
+                        rattleSynth = new Tone.MembraneSynth({
+                            pitchDecay: 0.015,
+                            octaves: 2,
+                            oscillator: { type: "sine" },
+                            envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 }
+                        }).toDestination();
+                        rattleSynth.volume.value = -16;
+                    }
+                    audioEnabled = true;
+                    audioIcon.textContent = "🔊";
+                    audioLabel.textContent = "Som da Vibração: On";
+                    btnAudio.classList.add("border-sky-500/60", "text-sky-300");
+                } else {
+                    audioEnabled = false;
+                    audioIcon.textContent = "🔇";
+                    audioLabel.textContent = "Som da Vibração: Off";
+                    btnAudio.classList.remove("border-sky-500/60", "text-sky-300");
+                }
+            } catch (err) {
+                console.warn("Áudio não disponível:", err);
+            }
+        }
+
+        btnAudio.addEventListener('click', toggleAudio);
+
+        // Redimensionamento Responsivo do Canvas
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Formatar tempo em MM:SS
+        function formatTime(sec) {
+            const s = Math.floor(sec);
+            return `00:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // Obter pontos ao longo de cada ramo brônquico (coordenadas normalizadas)
+        function getBranchPoint(branchName, t, cx, cy, scale, expansion = 0) {
+            // Traqueia vai do topo (cy - 135*scale) até a carina (cy - 45*scale)
+            const carinaX = cx;
+            const carinaY = cy - 42 * scale;
+
+            if (t <= 0.35) {
+                // Segmento da traqueia (t de 0.35 até 0)
+                const localT = (0.35 - t) / 0.35;
+                return {
+                    x: carinaX,
+                    y: carinaY - localT * 95 * scale,
+                    radius: (13 + expansion * 1.5) * scale
+                };
+            }
+
+            // Ramo brônquico (t de 0.35 até 1.0)
+            const bt = (t - 0.35) / 0.65;
+            let x, y, baseRadius;
+
+            if (branchName === 'leftLower') {
+                // Brônquio principal direito anatômico (esquerda na tela) com bronquiectasia sacular grave
+                x = carinaX - bt * 92 * scale - Math.sin(bt * Math.PI) * 12 * scale;
+                y = carinaY + bt * 98 * scale;
+                // Dilatação anormal (bronquiectasia) na porção distal (bt > 0.45)
+                const sacBulge = bt > 0.4 ? Math.sin(((bt - 0.4) / 0.6) * Math.PI) * 13 * scale : 0;
+                baseRadius = (10 * (1 - bt * 0.35) + sacBulge) * scale;
+            } else if (branchName === 'leftUpper') {
+                x = carinaX - bt * 85 * scale;
+                y = carinaY + bt * 20 * scale - Math.sin(bt * Math.PI) * 18 * scale;
+                const sacBulge = bt > 0.45 ? Math.sin(((bt - 0.45) / 0.55) * Math.PI) * 9 * scale : 0;
+                baseRadius = (8.5 * (1 - bt * 0.3) + sacBulge) * scale;
+            } else if (branchName === 'rightLower') {
+                // Brônquio principal esquerdo anatômico (direita na tela) com bronquiectasia cilíndrica/varicosa
+                x = carinaX + bt * 94 * scale + Math.sin(bt * Math.PI) * 12 * scale;
+                y = carinaY + bt * 96 * scale;
+                const sacBulge = bt > 0.42 ? Math.sin(((bt - 0.42) / 0.58) * Math.PI) * 11.5 * scale : 0;
+                baseRadius = (10 * (1 - bt * 0.35) + sacBulge) * scale;
+            } else {
+                // rightUpper
+                x = carinaX + bt * 84 * scale;
+                y = carinaY + bt * 18 * scale - Math.sin(bt * Math.PI) * 18 * scale;
+                const sacBulge = bt > 0.5 ? Math.sin(((bt - 0.5) / 0.5) * Math.PI) * 8 * scale : 0;
+                baseRadius = (8.5 * (1 - bt * 0.3) + sacBulge) * scale;
+            }
+
+            return {
+                x,
+                y,
+                radius: baseRadius + expansion * 3.2 * scale * bt
+            };
+        }
+
+        // Desenhar Silhueta dos Pulmões e Caixa Torácica
+        function drawLungs(cx, cy, scale, pepLevel, vibrationAmp, time) {
+            const vibX = Math.sin(time * 95) * vibrationAmp * 2.5;
+            const expandScale = 1 + pepLevel * 0.045;
+
+            ctx.save();
+            ctx.translate(cx + vibX, cy);
+            ctx.scale(expandScale, expandScale);
+
+            // Halo de Pressão Positiva na Caixa Torácica
+            if (pepLevel > 0.05) {
+                const grad = ctx.createRadialGradient(0, 10 * scale, 20 * scale, 0, 10 * scale, 185 * scale);
+                grad.addColorStop(0, `rgba(56, 189, 248, ${pepLevel * 0.16})`);
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 10 * scale, 185 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Parênquima Pulmonar Esquerdo (na tela)
+            ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(-16 * scale, -75 * scale);
+            ctx.bezierCurveTo(-75 * scale, -85 * scale, -145 * scale, -10 * scale, -142 * scale, 85 * scale);
+            ctx.bezierCurveTo(-140 * scale, 118 * scale, -85 * scale, 112 * scale, -22 * scale, 95 * scale);
+            ctx.bezierCurveTo(-14 * scale, 65 * scale, -14 * scale, -35 * scale, -16 * scale, -75 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Parênquima Pulmonar Direito (na tela)
+            ctx.beginPath();
+            ctx.moveTo(16 * scale, -75 * scale);
+            ctx.bezierCurveTo(75 * scale, -85 * scale, 145 * scale, -10 * scale, 142 * scale, 85 * scale);
+            ctx.bezierCurveTo(140 * scale, 118 * scale, 85 * scale, 112 * scale, 22 * scale, 95 * scale);
+            ctx.bezierCurveTo(14 * scale, 65 * scale, 14 * scale, -35 * scale, 16 * scale, -75 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Costelas / Caixa Torácica Vibrando
+            ctx.strokeStyle = vibrationAmp > 0.1
+                ? `rgba(56, 189, 248, ${0.22 + vibrationAmp * 0.35})`
+                : 'rgba(148, 163, 184, 0.16)';
+            ctx.lineWidth = 2.5;
+            for (let r = 0; r < 4; r++) {
+                const ry = (-35 + r * 36) * scale;
+                const rw = (118 + r * 10) * scale;
+                // Arco costal esquerdo
+                ctx.beginPath();
+                ctx.arc(-20 * scale, ry, rw * 0.85, Math.PI * 0.72, Math.PI * 1.18);
+                ctx.stroke();
+                // Arco costal direito
+                ctx.beginPath();
+                ctx.arc(20 * scale, ry, rw * 0.85, -Math.PI * 0.18, Math.PI * 0.28);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Desenhar Árvore Brônquica com Bronquiectasia (paredes inflamadas e dilatadas)
+        function drawBronchialTree(cx, cy, scale, pepLevel, vibrationAmp, time) {
+            const branches = ['leftLower', 'leftUpper', 'rightLower', 'rightUpper'];
+            const vibOffset = Math.sin(time * 105) * vibrationAmp * 2.2;
+
+            ctx.save();
+
+            // Desenhar parede externa inflamada e lúmen interno de cada ramo
+            branches.forEach(bName => {
+                const steps = 28;
+                const leftWall = [];
+                const rightWall = [];
+
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const pt = getBranchPoint(bName, t, cx + vibOffset, cy, scale, pepLevel);
+                    // Calcular tangente aproximada para espessura perpendicular
+                    const nextPt = getBranchPoint(bName, Math.min(1, t + 0.02), cx + vibOffset, cy, scale, pepLevel);
+                    const prevPt = getBranchPoint(bName, Math.max(0, t - 0.02), cx + vibOffset, cy, scale, pepLevel);
+                    const dx = nextPt.x - prevPt.x;
+                    const dy = nextPt.y - prevPt.y;
+                    const len = Math.hypot(dx, dy) || 1;
+                    const nx = -dy / len;
+                    const ny = dx / len;
+
+                    // Onda de vibração na parede brônquica
+                    const wallRipple = t > 0.35 ? Math.sin(time * 85 - t * 18) * vibrationAmp * 2.4 : 0;
+                    const r = pt.radius + wallRipple;
+
+                    leftWall.push({ x: pt.x + nx * r, y: pt.y + ny * r });
+                    rightWall.push({ x: pt.x - nx * r, y: pt.y - ny * r });
+                }
+
+                // Preenchimento do lúmen brônquico
+                ctx.beginPath();
+                leftWall.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                for (let i = rightWall.length - 1; i >= 0; i--) {
+                    ctx.lineTo(rightWall[i].x, rightWall[i].y);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = '#1e1b2e';
+                ctx.fill();
+
+                // Parede Brônquica (vermelha inflamada nas áreas dilatadas)
+                ctx.lineWidth = 3.5 * scale;
+                ctx.strokeStyle = vibrationAmp > 0.15 ? '#fb7185' : '#e11d48';
+                ctx.stroke();
+
+                // Brilho interno de pressão positiva (PEP)
+                if (pepLevel > 0.05) {
+                    ctx.lineWidth = 1.5 * scale;
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${pepLevel * 0.65})`;
+                    ctx.stroke();
+                }
+            });
+
+            // Anéis cartilaginosos na traqueia (saudáveis na parte superior, perdidos na região dilatada)
+            for (let i = 0; i < 6; i++) {
+                const t = 0.04 + i * 0.05;
+                const pt = getBranchPoint('leftLower', t, cx + vibOffset, cy, scale, pepLevel);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+                ctx.lineWidth = 2.5 * scale;
+                ctx.beginPath();
+                ctx.moveTo(pt.x - pt.radius * 0.85, pt.y);
+                ctx.lineTo(pt.x + pt.radius * 0.85, pt.y);
+                ctx.stroke();
+            }
+
+            // Rótulo Anatômico Indicativo no Sáculo Bronquiectásico
+            const sacPt = getBranchPoint('leftLower', 0.82, cx + vibOffset, cy, scale, pepLevel);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(sacPt.x - 14 * scale, sacPt.y);
+            ctx.lineTo(sacPt.x - 21 * scale, sacPt.y + 16 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#fde68a';
+            ctx.font = `600 ${Math.max(10, 11 * scale)}px Inter, sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.fillText('Brônquio Dilatado', sacPt.x - 25 * scale, sacPt.y + 14 * scale);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `400 ${Math.max(9, 10 * scale)}px Inter, sans-serif`;
+            ctx.fillText('(Bronquiectasia + Muco)', sacPt.x - 25 * scale, sacPt.y + 27 * scale);
+
+            ctx.restore();
+        }
+
+        // Desenhar Fluxo de Ar, Muco Espesso e Bactérias
+        function updateAndDrawPathology(cx, cy, scale, dt, pepLevel, vibrationAmp, clearanceRate, time, airDirection = -1, forceMucus = false, holdExpelled = false, mucusStopAtThroat = false, airParticleLimit = Infinity) {
+            const vibOffset = Math.sin(time * 105) * vibrationAmp * 2.2;
+
+            // 1. Partículas de Ar Expiratório (subindo dos alvéolos em direção ao Shaker)
+            // No huffing, o ar azul segue junto com cada glóbulo de muco; não cria uma segunda leva.
+            airParticles.forEach((p, airIndex) => {
+                if (airIndex < airParticleLimit && pepLevel > 0.05 && !(airDirection < 0 && forceMucus && !mucusStopAtThroat)) {
+                    const airflowSpeed = p.speed * (0.4 + pepLevel * 1.4) * dt;
+                    p.progress += airflowSpeed * airDirection;
+                    if (airDirection < 0 && p.progress < -0.5) p.progress = 1.0;
+                    if (airDirection > 0 && p.progress > 1) p.progress = 0.0;
+
+                    const pt = p.progress < 0
+                        ? { x: cx + Math.min(1, -p.progress / 0.5) * 58 * scale, y: cy - 137 * scale }
+                        : getBranchPoint(p.branch, p.progress, cx + vibOffset, cy, scale, pepLevel);
+                    ctx.fillStyle = `rgba(56, 189, 248, ${0.35 + pepLevel * 0.5})`;
+                    ctx.beginPath();
+                    ctx.arc(pt.x + p.offset * scale * 0.5, pt.y, 2.2 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // 2. Glóbulos de Muco Viscoso (vibram, reduzem viscosidade e sobem na fase de limpeza)
+            mucusGlobs.forEach(m => {
+                if (forceMucus) m.detached = 1;
+                if (holdExpelled && m.currentProgress < -0.5) return;
+                // Vibração descola o muco da parede brônquica
+                if (vibrationAmp > 0.2) {
+                    m.detached = Math.min(1, m.detached + vibrationAmp * 0.35 * dt);
+                }
+
+                // Na fase de eliminação (clearanceRate > 0), o muco sobe rumo à traqueia e ao Shaker
+                if (clearanceRate > 0 && m.detached > 0.3) {
+                    const nextProgress = m.currentProgress - clearanceRate * 0.38 * dt;
+                    m.currentProgress = mucusStopAtThroat ? Math.max(0.34, nextProgress) : nextProgress;
+                    if (m.currentProgress < -0.05 && !holdExpelled) {
+                        // Reinicia ciclo suavemente se o vídeo estiver rodando
+                        m.currentProgress = m.baseProgress;
+                        m.detached = 0;
+                    }
+                } else if (clearanceRate === 0 && currentTime < 2) {
+                    m.currentProgress = m.baseProgress;
+                    m.detached = 0;
+                }
+
+                const pt = m.currentProgress < 0
+                    ? { x: cx + Math.min(1, -m.currentProgress / 0.5) * 58 * scale, y: cy - 137 * scale }
+                    : getBranchPoint(m.branch, m.currentProgress, cx + vibOffset, cy, scale, pepLevel);
+                const mucusVibX = Math.sin(time * 90 + m.wobblePhase) * vibrationAmp * 3.5;
+                const mucusVibY = Math.cos(time * 85 + m.wobblePhase) * vibrationAmp * 2.5;
+
+                // Quando descolado, o muco vai para o centro do fluxo de ar
+                const effectiveOffset = forceMucus
+                    ? 0
+                    : m.lateralOffset * (1 - m.detached * 0.75) * scale;
+                let mx = pt.x + effectiveOffset + mucusVibX;
+                let my = pt.y + mucusVibY;
+                if (mucusStopAtThroat && m.currentProgress <= 0.340001) {
+                    // Secreções convergem para o mesmo ponto central, mas ficam visíveis como várias bolinhas agrupadas.
+                    const angle = m.throatClusterIndex * 2.399963;
+                    const radius = (4 + Math.sqrt(m.throatClusterIndex % 12) * 2.2) * scale;
+                    mx += Math.cos(angle) * radius;
+                    my += Math.sin(angle) * radius;
+                }
+
+                // Cor muda de amarelo-esverdeado espesso para mais fluido/translúcido sob vibração
+                ctx.fillStyle = m.detached > 0.5
+                    ? 'rgba(250, 204, 21, 0.78)'
+                    : 'rgba(217, 119, 6, 0.92)';
+                ctx.beginPath();
+                ctx.arc(mx, my, m.radius * scale * (1 - m.detached * 0.15), 0, Math.PI * 2);
+                ctx.fill();
+
+                // Partícula azul pareada ao muco: acompanha o mesmo trajeto e a mesma velocidade.
+                if (forceMucus && airDirection < 0 && !mucusStopAtThroat) {
+                    ctx.fillStyle = 'rgba(56,189,248,.95)';
+                    ctx.beginPath();
+                    ctx.arc(mx - 4.5 * scale, my - 1.5 * scale, 2.2 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.strokeStyle = 'rgba(254, 240, 138, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Guardar posição atualizada para as bactérias associadas
+                m.renderX = mx;
+                m.renderY = my;
+            });
+
+            // 3. Bactérias presas no muco (mostrando o ciclo infeccioso sendo quebrado)
+            bacteriaParticles.forEach(b => {
+                b.angle += b.spin * dt;
+                const bx = (b.mucusRef.renderX || cx) + Math.cos(b.angle) * b.dist * scale;
+                const by = (b.mucusRef.renderY || cy) + Math.sin(b.angle) * b.dist * scale;
+
+                ctx.fillStyle = '#a3e635';
+                ctx.beginPath();
+                ctx.ellipse(bx, by, 2.6 * scale, 1.3 * scale, b.angle, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Desenhar o Dispositivo Respiratório SHAKER Conectado à Via Aérea Superior
+        function drawShakerDevice(sx, sy, scale, pepLevel, vibrationAmp, time) {
+            ctx.save();
+            ctx.translate(sx, sy);
+
+            // Tubo conector anatômico da traqueia até o bocal do Shaker
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+            ctx.lineWidth = 14 * scale;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-75 * scale, 22 * scale);
+            ctx.quadraticCurveTo(-45 * scale, 0, -15 * scale, 0);
+            ctx.stroke();
+
+            // Seta de fluxo expiratório (do pulmão -> Shaker)
+            if (pepLevel > 0.05) {
+                const arrowX = -65 * scale + ((time * 45) % 45) * scale;
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.moveTo(arrowX + 6 * scale, 4 * scale);
+                ctx.lineTo(arrowX - 4 * scale, -2 * scale);
+                ctx.lineTo(arrowX - 4 * scale, 10 * scale);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Corpo do Dispositivo Shaker (formato clássico ergonômico translúcido)
+            // Bocal
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-15 * scale, -10 * scale, 34 * scale, 20 * scale, 4 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Câmara Principal Inclinada (Cone interno + Esfera metálica)
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.92)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(16 * scale, -28 * scale, 56 * scale, 46 * scale, 14 * scale);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cone interno onde a esfera repousa
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(30 * scale, 12 * scale);
+            ctx.lineTo(44 * scale, -4 * scale);
+            ctx.lineTo(58 * scale, 12 * scale);
+            ctx.stroke();
+
+            // Movimento oscilatório de alta frequência da Esfera de Aço Inox
+            // A esfera sobe pela pressão expiratória e oscila rapidamente (12-18 Hz)
+            const freqHz = vibrationAmp > 0.05 ? 14 + vibrationAmp * 5 : 0;
+            const bounce = vibrationAmp > 0.05
+                ? Math.abs(Math.sin(time * freqHz * Math.PI)) * (14 * scale * vibrationAmp)
+                : 0;
+            const lift = pepLevel * 6 * scale;
+            const ballY = -6 * scale - lift - bounce;
+            const ballX = 44 * scale;
+
+            // Disparar clique sonoro suave sincronizado com a batida da esfera no cone
+            if (audioEnabled && rattleSynth && vibrationAmp > 0.15 && bounce < 2.2 * scale) {
+                if (time - lastBallBounceTime > 0.065) {
+                    rattleSynth.triggerAttackRelease("C3", "32n");
+                    lastBallBounceTime = time;
+                }
+            }
+
+            // Desenhar Esfera Metálica
+            const ballGrad = ctx.createRadialGradient(ballX - 3 * scale, ballY - 3 * scale, 1, ballX, ballY, 10 * scale);
+            ballGrad.addColorStop(0, '#ffffff');
+            ballGrad.addColorStop(0.4, '#cbd5e1');
+            ballGrad.addColorStop(1, '#475569');
+
+            ctx.fillStyle = ballGrad;
+            ctx.beginPath();
+            ctx.arc(ballX, ballY, 9.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orifícios superiores da tampa perfurada do Shaker (saída do ar)
+            ctx.fillStyle = '#0f172a';
+            for (let h = 0; h < 3; h++) {
+                ctx.beginPath();
+                ctx.arc((32 + h * 12) * scale, -22 * scale, 2.3 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Ondas Sonoras / Mecânicas de Alta Frequência viajando de volta ao pulmão
+            if (vibrationAmp > 0.1) {
+                const waveProgress = (time * 2.5) % 1;
+                ctx.strokeStyle = `rgba(129, 140, 248, ${(1 - waveProgress) * vibrationAmp * 0.85})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(-15 * scale - waveProgress * 75 * scale, 0, (12 + waveProgress * 18) * scale, Math.PI * 0.65, Math.PI * 1.35);
+                ctx.stroke();
+            }
+
+            // Rótulo do Dispositivo Shaker
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `700 ${Math.max(11, 12 * scale)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('DISPOSITIVO SHAKER', 44 * scale, 33 * scale);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = `500 ${Math.max(9, 10 * scale)}px Inter, sans-serif`;
+            ctx.fillText(
+                vibrationAmp > 0.1 ? 'Oscilação + Pressão Positiva' : 'Aguardando Expiração',
+                44 * scale,
+                46 * scale
+            );
+
+            ctx.restore();
+        }
+
+        // Atualizar Interface de Capítulos e Telemetria
+        function updateUIState(pepLevel, vibrationAmp) {
+            const currentChapter = CHAPTERS.find(c => currentTime >= c.start && currentTime < c.end) || CHAPTERS[0];
+
+            if (!manualOverride) {
+                phaseTitle.textContent = currentChapter.title;
+                phaseDot.style.backgroundColor = currentChapter.color;
+                subtitleText.textContent = currentChapter.subtitle;
+
+                chapterBtns.forEach((btn, idx) => {
+                    const isActive = CHAPTERS[idx] === currentChapter;
+                    btn.className = isActive
+                        ? 'chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                        : 'chapter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition';
+                });
+            }
+
+            // Telemetria Fisiológica em Tempo Real
+            const pepCmH2O = pepLevel > 0.05 ? Math.round(10 + pepLevel * 10) : 0;
+            const hz = vibrationAmp > 0.05 ? Math.round(13 + vibrationAmp * 2) : 0;
+
+            pepValue.textContent = `${pepCmH2O} cmH₂O`;
+            freqBadge.textContent = `${hz} Hz`;
+
+            timelineSlider.value = Math.round((currentTime / TOTAL_DURATION) * 1000);
+            timeCurrent.textContent = formatTime(currentTime);
+        }
+
+        // Loop Principal de Animação (60 FPS)
+        function animate(now) {
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+            lastFrameTime = now;
+
+            if (isPlaying && !manualOverride) {
+                currentTime += dt;
+                if (currentTime >= TOTAL_DURATION) {
+                    currentTime = 0;
+                }
+            }
+
+            // Calcular parâmetros fisiológicos (PEP, Vibração e Limpeza) conforme o capítulo ou controle manual
+            let pepLevel = 0;
+            let vibrationAmp = 0;
+            let clearanceRate = 0;
+
+            if (manualOverride) {
+                pepLevel = manualBlowLevel;
+                vibrationAmp = manualBlowLevel > 0.12 ? manualBlowLevel : 0;
+                clearanceRate = 0;
+            } else {
+                if (currentTime < 6) {
+                    // Capítulo 1: Repouso / Acúmulo na bronquiectasia
+                    pepLevel = 0;
+                    vibrationAmp = 0;
+                    clearanceRate = 0;
+                } else if (currentTime < 12) {
+                    // Capítulo 2: Início da expiração -> Pressão Positiva (PEP) abre vias aéreas
+                    const p = (currentTime - 6) / 6;
+                    pepLevel = Math.min(1, p * 1.4);
+                    vibrationAmp = 0.15 * pepLevel;
+                    clearanceRate = 0;
+                } else if (currentTime < 18) {
+                    // Capítulo 3: Oscilação oral de alta frequência vibra paredes e solta o muco
+                    pepLevel = 0.95;
+                    vibrationAmp = 0.95;
+                    clearanceRate = 0;
+                } else {
+                    // Capítulo 4: Vibração e desprendimento do muco, sem expulsão das partículas.
+                    pepLevel = 0.9;
+                    vibrationAmp = 0.85;
+                    clearanceRate = 0;
+                }
+            }
+
+            // Limpar Canvas
+            const width = canvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+            const height = canvas.height / (Math.min(window.devicePixelRatio || 1, 2));
+            ctx.clearRect(0, 0, width, height);
+
+            // Escala responsiva adaptada para mobile e desktop
+            const scale = Math.min(width / 560, height / 340);
+            const lungCenterX = width * 0.41;
+            const lungCenterY = height * 0.52;
+            const shakerX = lungCenterX + 82 * scale;
+            const shakerY = lungCenterY - 135 * scale;
+
+            // Desenhar Camadas Anatômicas e Fisiológicas
+            drawLungs(lungCenterX, lungCenterY, scale, pepLevel, vibrationAmp, now / 1000);
+            drawBronchialTree(lungCenterX, lungCenterY, scale, pepLevel, vibrationAmp, now / 1000);
+            updateAndDrawPathology(lungCenterX, lungCenterY, scale, dt, pepLevel, vibrationAmp, clearanceRate, now / 1000);
+            drawShakerDevice(shakerX, shakerY, scale, pepLevel, vibrationAmp, now / 1000);
+
+            updateUIState(pepLevel, vibrationAmp);
+
+            requestAnimationFrame(animate);
+        }
+
+        // Eventos dos Controles de Vídeo
+        btnPlayPause.addEventListener('click', () => {
+            if (manualOverride) exitManualMode();
+            isPlaying = !isPlaying;
+            playIcon.textContent = isPlaying ? '⏸' : '▶';
+            playLabel.textContent = isPlaying ? 'Pausar Vídeo' : 'Continuar Vídeo';
+        });
+
+        btnRestart.addEventListener('click', () => {
+            if (manualOverride) exitManualMode();
+            currentTime = 0;
+            initParticles();
+            isPlaying = true;
+            playIcon.textContent = '⏸';
+            playLabel.textContent = 'Pausar Vídeo';
+        });
+
+        timelineSlider.addEventListener('input', (e) => {
+            if (manualOverride) exitManualMode();
+            currentTime = (parseFloat(e.target.value) / 1000) * TOTAL_DURATION;
+        });
+
+        chapterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (manualOverride) exitManualMode();
+                const idx = parseInt(btn.dataset.phase, 10);
+                currentTime = CHAPTERS[idx].start + 0.1;
+                if (idx === 0) initParticles();
+                isPlaying = true;
+                playIcon.textContent = '⏸';
+                playLabel.textContent = 'Pausar Vídeo';
+            });
+        });
+
+        // Eventos do Simulador Expiratório Manual
+        manualBlowSlider.addEventListener('input', (e) => {
+            manualOverride = true;
+            manualBlowLevel = parseFloat(e.target.value) / 100;
+            blowIntensityLabel.textContent = `${Math.round(manualBlowLevel * 100)}%`;
+            modeBadge.textContent = 'Controle Manual Ativo';
+            modeBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            btnReturnAuto.classList.remove('hidden');
+
+            phaseTitle.textContent = 'Modo Interativo: Teste de Fluxo Expiratório';
+            phaseDot.style.backgroundColor = '#38bdf8';
+            subtitleText.textContent = manualBlowLevel < 0.15
+                ? 'Sem expiração no Shaker: a esfera permanece em repouso e o muco fica retido nos brônquios.'
+                : 'Expiração no Shaker: a pressão positiva gera oscilação e ajuda a mobilizar o muco espesso.';
+        });
+
+        function exitManualMode() {
+            manualOverride = false;
+            manualBlowSlider.value = 0;
+            blowIntensityLabel.textContent = '';
+            modeBadge.textContent = 'Automático (Vídeo)';
+            modeBadge.className = 'text-[11px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30';
+            btnReturnAuto.classList.add('hidden');
+        }
+
+        btnReturnAuto.addEventListener('click', () => {
+            exitManualMode();
+            isPlaying = true;
+            playIcon.textContent = '⏸';
+            playLabel.textContent = 'Pausar Vídeo';
+        });
+
+        // Iniciar Aplicação após carregamento da janela
+        window.onload = function () {
+            resizeCanvas();
+            initParticles();
+            initBreathingSimulation();
+            initTEFSimulation();
+            requestAnimationFrame(animate);
+        };
+
+        // Segundo bloco respiratório: controle tranquilo, expansão e pausa inspiratória.
+        function initBreathingSimulation() {
+            const breathingCanvas = document.getElementById('respCanvas');
+            const breathingContainer = document.getElementById('respCanvasContainer');
+            const breathingCtx = breathingCanvas.getContext('2d');
+            const originalCtx = ctx;
+            const duration = 45;
+            let width = 0, height = 0, time = 0, last = 0, playing = true, mucusExpulsionPrepared = false;
+            const caption = document.getElementById('respPhaseCaption');
+            const timeline = document.getElementById('respTimeline');
+            const timeLabel = document.getElementById('respTimeCurrent');
+            const playButton = document.getElementById('respPlayPause');
+            const phaseButtons = document.querySelectorAll('.resp-phase-btn');
+            let breathingMucus = mucusGlobs.map((m, i) => ({ ...m, originBranch: m.branch, originOffset: m.lateralOffset, originBaseProgress: m.baseProgress, throatClusterIndex: i }));
+            let breathingAir = airParticles.map(p => ({ ...p }));
+            let breathingBacteria = bacteriaParticles.map(b => ({ ...b, mucusRef: breathingMucus[mucusGlobs.indexOf(b.mucusRef)] }));
+            function reset() {
+                time = 0; last = 0; playing = true; mucusExpulsionPrepared = false; playButton.textContent = '⏸ Pausar Vídeo';
+                breathingMucus.forEach(m => { m.branch = m.originBranch; m.baseProgress = m.originBaseProgress; m.currentProgress = m.originBaseProgress; m.detached = 0; m.lateralOffset = m.originOffset; });
+                breathingAir = airParticles.map(p => ({ ...p }));
+            }
+            playButton.addEventListener('click', () => {
+                if (time >= duration) { reset(); return; }
+                playing = !playing; playButton.textContent = playing ? '⏸ Pausar Vídeo' : '▶ Continuar Vídeo'; last = 0;
+            });
+            document.getElementById('respRestart').addEventListener('click', reset);
+            phaseButtons.forEach(button => button.addEventListener('click', () => {
+                time = button.dataset.respPhase === '1' ? 0 : 3;
+                playing = true; last = 0; playButton.textContent = '⏸ Pausar Vídeo';
+                if (time === 0) reset();
+                else { mucusExpulsionPrepared = false; breathingMucus.forEach(m => { m.branch = m.originBranch; m.baseProgress = m.originBaseProgress; m.currentProgress = m.originBaseProgress; m.detached = 0; m.lateralOffset = m.originOffset; }); }
+            }));
+            timeline.addEventListener('input', () => { time = Number(timeline.value) / 1000 * duration; playing = false; playButton.textContent = '▶ Continuar Vídeo'; last = 0; });
+            function resize() {
+                const rect = breathingContainer.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = rect.width; height = rect.height;
+                breathingCanvas.width = Math.round(width * dpr); breathingCanvas.height = Math.round(height * dpr);
+                breathingCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            function frame(now) {
+                const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+                last = now; const previousTime = time;
+                if (playing) {
+                    time = Math.min(duration, time + dt);
+                    if (time >= duration) { playing = false; playButton.textContent = '↺ Reiniciar Vídeo'; }
+                }
+                const control = time < 3;
+                let breathType = 'normal', blockStart = 3, breathDuration = 2.5, breathNumber = 1, breathsInBlock = 3;
+                if (time >= 10.5 && time < 20.25) {
+                    breathType = 'deep'; blockStart = 10.5; breathDuration = 3.25; breathNumber = Math.floor((time - blockStart) / breathDuration) + 1;
+                } else if (time >= 20.25 && time < 27.75) {
+                    breathType = 'normal'; blockStart = 20.25; breathDuration = 2.5; breathNumber = Math.floor((time - blockStart) / breathDuration) + 1;
+                } else if (time >= 27.75 && time < 37.5) {
+                    breathType = 'deep'; blockStart = 27.75; breathDuration = 3.25; breathNumber = Math.floor((time - blockStart) / breathDuration) + 1;
+                } else if (time >= 37.5) {
+                    breathType = 'normal'; blockStart = 37.5; breathDuration = 2.5; breathNumber = Math.floor((time - blockStart) / breathDuration) + 1;
+                } else if (time >= 3) {
+                    breathNumber = Math.floor((time - 3) / 2.5) + 1;
+                }
+                const breathProgress = ((time - blockStart) % breathDuration) / breathDuration;
+                const deepInhale = !control && time < duration && breathProgress < 0.5;
+                const deepExhale = !control && time < duration && !deepInhale;
+                const expansion = !control;
+                const scale = Math.min(width / 560, height / 340), cx = width * 0.41, cy = height * 0.52;
+                breathingCtx.clearRect(0, 0, width, height); ctx = breathingCtx;
+                let expansionLevel;
+                if (control) expansionLevel = 0.05 + Math.sin(time * 2.1) * 0.018;
+                else if (breathType === 'deep' && deepInhale) expansionLevel = 0.18 + 0.54 * (breathProgress * 2);
+                else if (breathType === 'deep') expansionLevel = 0.72 - 0.24 * ((breathProgress - 0.5) * 2);
+                else if (deepInhale) expansionLevel = 0.08 + 0.34 * (breathProgress * 2);
+                else expansionLevel = 0.42 - 0.28 * ((breathProgress - 0.5) * 2);
+                drawLungs(cx, cy, scale, expansionLevel, 0, time);
+                drawBronchialTree(cx, cy, scale, expansionLevel, 0, time);
+                const oldMucus = mucusGlobs, oldAir = airParticles, oldBacteria = bacteriaParticles;
+                mucusGlobs = breathingMucus; airParticles = breathingAir; bacteriaParticles = breathingBacteria;
+                if (deepExhale && breathType === 'normal' && time >= 43.75 && !mucusExpulsionPrepared) {
+                    breathingMucus.forEach(m => { m.branch = 'leftLower'; m.baseProgress = 0.46; m.currentProgress = 0.46; m.lateralOffset = 0; m.detached = 1; });
+                    mucusExpulsionPrepared = true;
+                }
+                const simulationDt = playing ? Math.min(dt, Math.max(0, duration - previousTime)) : 0;
+                const airDirection = control ? (Math.sin(time * Math.PI * 2 / 2.4) >= 0 ? 1 : -1) : deepInhale ? 1 : -1;
+                const airPressure = control ? 0.08 : breathType === 'deep' ? (deepInhale ? expansionLevel : 0.52) : 0.28;
+                // O muco permanece nas posições iniciais e converge no último ciclo em volume corrente.
+                const mucusTransport = (deepExhale && breathType === 'normal' && time >= 43.75) || mucusExpulsionPrepared;
+                const mucusWobble = control ? 0.18 : breathType === 'deep' ? 0.18 : 0.16;
+                const blueParticleCount = control || breathType === 'normal' ? 12 : 36;
+                updateAndDrawPathology(cx, cy, scale, simulationDt, airPressure, mucusWobble, mucusTransport ? 2.2 : 0, time, airDirection, mucusTransport, mucusTransport, mucusTransport, blueParticleCount);
+                breathingMucus = mucusGlobs; breathingAir = airParticles; breathingBacteria = bacteriaParticles;
+                mucusGlobs = oldMucus; airParticles = oldAir; bacteriaParticles = oldBacteria;
+                const breathLabel = breathType === 'deep' ? 'RESPIRAÇÃO PROFUNDA' : 'VOLUME CORRENTE';
+                caption.textContent = time >= duration ? 'SEQUÊNCIA CONCLUÍDA • CLIQUE EM REINICIAR'
+                    : control ? 'FASE 1 • RESPIRAÇÃO EM VOLUME CORRENTE'
+                    : `FASE 2 • ${breathLabel} ${breathNumber}/${breathsInBlock} • ${deepInhale ? 'INSPIRAÇÃO' : 'EXPIRAÇÃO'}`;
+                phaseButtons.forEach(button => {
+                    const active = (button.dataset.respPhase === '1' && control) || (button.dataset.respPhase === '2' && !control && time < duration);
+                    button.className = active
+                        ? 'resp-phase-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+                        : 'resp-phase-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-slate-200 transition';
+                });
+                caption.className = `absolute bottom-4 left-4 right-4 sm:left-8 sm:right-8 rounded-xl border bg-slate-950/90 px-3 py-2.5 text-center text-xs sm:text-sm font-bold shadow-lg ${expansion ? 'border-teal-400/40 text-teal-200' : 'border-sky-400/40 text-sky-200'}`;
+                timeline.value = Math.round(time / duration * 1000); timeLabel.textContent = `00:${String(Math.floor(time)).padStart(2, '0')}`;
+                ctx = originalCtx; requestAnimationFrame(frame);
+            }
+            resize(); window.addEventListener('resize', resize); requestAnimationFrame(frame);
+        }
+
+        // Segunda instância da mesma animação pulmonar, adaptada à TEF.
+        function initTEFSimulation() {
+            const tefCanvas = document.getElementById('tefCanvas');
+            const tefContainer = document.getElementById('tefCanvasContainer');
+            const tefCtx = tefCanvas.getContext('2d');
+            const originalCtx = ctx;
+            let tefW = 0, tefH = 0, tefTime = 0, last = 0, tefPlaying = true;
+            const phaseCaption = document.getElementById('tefPhaseCaption');
+            const tefTimeline = document.getElementById('tefTimeline');
+            const tefTimeCurrent = document.getElementById('tefTimeCurrent');
+            const playPauseButton = document.getElementById('tefPlayPause');
+            // Mantém todos os glóbulos, sincronizados para subir e sair juntos no huff.
+            let tefMucusGlobs = mucusGlobs.map((m, i) => ({ ...m, baseProgress: 0.46 + (i % 5) * 0.025, currentProgress: 0.46 + (i % 5) * 0.025, lateralOffset: (i % 3 - 1) * 1.5 }));
+            let tefAirParticles = airParticles.map(p => ({ ...p }));
+            let tefBacteriaParticles = bacteriaParticles.map(b => ({ ...b, dist: 2.2, spin: 0, mucusRef: tefMucusGlobs[mucusGlobs.indexOf(b.mucusRef)] }));
+            const cycleDuration = 7; // 3 s de inspiração, seguidos pela expiração forçada
+            function restartTEFVideo() {
+                tefTime = 0; last = 0; tefPlaying = true;
+                playPauseButton.textContent = '⏸ Pausar Vídeo';
+                tefMucusGlobs.forEach(m => { m.currentProgress = m.baseProgress; m.detached = 0; });
+                tefAirParticles = airParticles.map(p => ({ ...p }));
+            }
+            playPauseButton.addEventListener('click', () => {
+                if (tefTime >= cycleDuration) {
+                    restartTEFVideo();
+                    return;
+                }
+                tefPlaying = !tefPlaying;
+                playPauseButton.textContent = tefPlaying ? '⏸ Pausar Vídeo' : '▶ Continuar Vídeo';
+                last = 0;
+            });
+            document.getElementById('tefRestart').addEventListener('click', restartTEFVideo);
+            tefTimeline.addEventListener('input', () => { tefTime = Number(tefTimeline.value) / 1000 * cycleDuration; tefPlaying = false; playPauseButton.textContent = '▶ Continuar Vídeo'; last = 0; });
+
+            function resize() {
+                const rect = tefContainer.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                tefW = rect.width; tefH = rect.height;
+                tefCanvas.width = Math.round(tefW * dpr);
+                tefCanvas.height = Math.round(tefH * dpr);
+                tefCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function frame(now) {
+                const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+                last = now;
+                const timeBeforeFrame = tefTime;
+                if (tefPlaying) {
+                    tefTime = Math.min(cycleDuration, tefTime + dt);
+                    if (tefTime >= cycleDuration) {
+                        tefPlaying = false;
+                        playPauseButton.textContent = '↺ Reiniciar Vídeo';
+                    }
+                }
+                tefCtx.clearRect(0, 0, tefW, tefH);
+
+                // Mesmos desenhos, escala, proporção e partículas usados no primeiro canvas.
+                const scale = Math.min(tefW / 560, tefH / 340);
+                const lungCenterX = tefW * 0.41;
+                const lungCenterY = tefH * 0.52;
+                ctx = tefCtx;
+                drawLungs(lungCenterX, lungCenterY, scale, 0.9, 0, tefTime);
+                drawBronchialTree(lungCenterX, lungCenterY, scale, 0.9, 0, tefTime);
+                const cycleTime = tefTime;
+                tefTimeline.value = Math.round(cycleTime / cycleDuration * 1000);
+                tefTimeCurrent.textContent = `00:${String(Math.floor(cycleTime)).padStart(2, '0')}`;
+                const isInspiration = cycleTime < 3;
+                const isForcedExpiration = cycleTime >= 3;
+                const expirationPower = isForcedExpiration ? 2.2 : 0;
+                const airflowDirection = isInspiration ? 1 : -1;
+                const tefPep = isForcedExpiration ? 0.95 : 0.08;
+                const tefVibration = 0;
+                if (cycleTime < dt) {
+                    tefMucusGlobs.forEach(m => { m.currentProgress = m.baseProgress; m.detached = 0; });
+                }
+                // O muco permanece nos brônquios durante a inspiração e só se desloca no huffing.
+                const originalMucus = mucusGlobs, originalAir = airParticles, originalBacteria = bacteriaParticles;
+                mucusGlobs = tefMucusGlobs;
+                airParticles = tefAirParticles;
+                bacteriaParticles = tefBacteriaParticles;
+                const simulationDt = tefPlaying ? Math.min(dt, Math.max(0, cycleDuration - timeBeforeFrame)) : 0;
+                updateAndDrawPathology(lungCenterX, lungCenterY, scale, simulationDt, tefPep, tefVibration, expirationPower, tefTime, airflowDirection, isForcedExpiration, true);
+                tefMucusGlobs = mucusGlobs; tefBacteriaParticles = bacteriaParticles;
+                tefAirParticles = airParticles;
+                mucusGlobs = originalMucus; airParticles = originalAir; bacteriaParticles = originalBacteria;
+
+                // O fluxo do ar é indicado pelo movimento das secreções na árvore brônquica.
+
+                // Fase visível do ciclo para reforçar a sequência inspiração → expiração forçada.
+                phaseCaption.textContent = tefTime >= cycleDuration ? 'VÍDEO FINALIZADO • CLIQUE EM REINICIAR' : isInspiration ? 'INSPIRAÇÃO PROFUNDA • AR ENTRA DEVAGAR' : 'EXPIRAÇÃO FORÇADA • GLOTE ABERTA • MUCO EXPECTORADO';
+                phaseCaption.className = `absolute bottom-4 left-4 right-40 rounded-xl border bg-slate-950/90 px-3 py-2.5 text-center text-xs sm:text-sm font-bold shadow-lg ${isForcedExpiration ? 'border-amber-400/50 text-amber-200' : 'border-sky-400/40 text-sky-200'}`;
+
+                // Via aérea superior com glote mantida aberta durante todo o ciclo expiratório.
+                const gx = lungCenterX, gy = lungCenterY - 157 * scale;
+                ctx.save();
+                ctx.fillStyle = 'rgba(148,163,184,.12)';
+                ctx.strokeStyle = 'rgba(148,163,184,.55)';
+                ctx.lineWidth = 2 * scale;
+                ctx.beginPath();
+                ctx.moveTo(gx - 31*scale, gy - 34*scale);
+                ctx.quadraticCurveTo(gx + 25*scale, gy - 52*scale, gx + 39*scale, gy - 4*scale);
+                ctx.lineTo(gx + 59*scale, gy + 5*scale);
+                ctx.lineTo(gx + 39*scale, gy + 15*scale);
+                ctx.quadraticCurveTo(gx + 34*scale, gy + 39*scale, gx + 13*scale, gy + 52*scale);
+                ctx.lineTo(gx + 13*scale, gy + 68*scale);
+                ctx.lineTo(gx - 13*scale, gy + 68*scale);
+                ctx.lineTo(gx - 13*scale, gy + 28*scale);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+
+                // Lúmen glótico aberto e destacado; as pregas não se encostam.
+                ctx.fillStyle = 'rgba(45,212,191,.32)';
+                ctx.fillRect(gx - 8*scale, gy + 5*scale, 16*scale, 23*scale);
+                ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 4*scale; ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(gx - 12*scale, gy + 2*scale); ctx.lineTo(gx - 7*scale, gy + 13*scale);
+                ctx.moveTo(gx + 12*scale, gy + 2*scale); ctx.lineTo(gx + 7*scale, gy + 13*scale);
+                ctx.stroke();
+                if (isForcedExpiration) {
+                    ctx.fillStyle = '#99f6e4'; ctx.font = `700 ${Math.max(10, 12*scale)}px Inter, sans-serif`;
+                    ctx.textAlign = 'left'; ctx.fillText('GLOTE ABERTA', gx + 18*scale, gy + 12*scale);
+                    ctx.fillStyle = '#7dd3fc'; ctx.beginPath();
+                    ctx.moveTo(gx + 18*scale, gy + 22*scale); ctx.lineTo(gx + 68*scale, gy + 22*scale); ctx.strokeStyle='#7dd3fc'; ctx.lineWidth=2*scale; ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(gx + 68*scale, gy + 22*scale); ctx.lineTo(gx + 58*scale, gy + 16*scale); ctx.lineTo(gx + 58*scale, gy + 28*scale); ctx.closePath(); ctx.fill();
+                }
+                ctx.restore();
+                ctx = originalCtx;
+                requestAnimationFrame(frame);
+            }
+            resize();
+            window.addEventListener('resize', resize);
+            requestAnimationFrame(frame);
+        }
+
+    </script>
+</body>
+</html>
